@@ -1,0 +1,53 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id            String      @id @default(uuid())
+  nombre        String
+  email         String      @unique
+  password_hash String
+  rol           String      // RECEPCIONISTA, ADMINISTRADOR
+  reservas      Reserva[]
+  auditorias    Auditoria[]
+}
+
+model Sala {
+  id          String    @id @default(uuid())
+  nombre      String
+  capacidad   Int
+  descripcion String?
+  esta_activa Boolean   @default(true)
+  reservas    Reserva[]
+}
+
+model Reserva {
+  id         String      @id @default(uuid())
+  sala_id    String
+  usuario_id String
+  inicio     DateTime
+  fin        DateTime
+  estado     String      // PROGRAMADA, EN_CURSO, TERMINADA, CANCELADA
+  sala       Sala        @relation(fields: [sala_id], references: [id])
+  usuario    Usuario     @relation(fields: [usuario_id], references: [id])
+  auditorias Auditoria[]
+}
+
+model Auditoria {
+  id         String   @id @default(uuid())
+  usuario_id String
+  accion     String
+  reserva_id String?
+  timestamp  DateTime @default(now())
+  metadatos  Json?
+  usuario    Usuario  @relation(fields: [usuario_id], references: [id])
+  reserva    Reserva? @relation(fields: [reserva_id], references: [id])
+}
