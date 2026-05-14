@@ -8,7 +8,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - DATABASE_URL=postgresql://user:password@host.docker.internal:5432/roomy?schema=public
+      - DATABASE_URL=postgresql://roomy_user:roomy_password@host.docker.internal:5432/roomy?schema=public
       - JWT_SECRET=secret_for_jwt
     extra_hosts:
       - "host.docker.internal:host-gateway"
