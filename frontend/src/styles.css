@@ -1,16 +1,6 @@
-@import "tailwindcss";
-
-@theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  
-  --color-gray-750: #2d3748;
-  --color-gray-850: #1a202c;
-  --color-gray-950: #0f172a;
-  
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @layer utilities {
   .glass-panel {
