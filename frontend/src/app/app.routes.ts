@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import { LoginComponent } from './features/login/login.component';
-import { LayoutComponent } from './core/layout/layout.component';
-import { CalendarComponent } from './features/calendar/calendar.component';
-import { SalasComponent } from './features/salas/salas.component';
+import { LoginComponent } from './features/login/login';
+import { LayoutComponent } from './core/layout/layout';
+import { CalendarComponent } from './features/calendar/calendar';
+import { SalasComponent } from './features/salas/salas';
 import { authGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
