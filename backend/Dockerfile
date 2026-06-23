@@ -14,4 +14,6 @@ RUN npm run build
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start:prod"]
+ENV DATABASE_URL=postgresql://roomy_user:roomy_password@db:5432/roomy?schema=public
+
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]

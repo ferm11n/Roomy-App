@@ -1,21 +1,44 @@
-version: '3.8'
-
 services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: roomy_user
+      POSTGRES_PASSWORD: roomy_password
+      POSTGRES_DB: roomy
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roomy_user -d roomy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    network_mode: "host"
+    ports:
+      - "3000:3000"
     environment:
-      - DATABASE_URL=postgresql://roomy_user:roomy_password@localhost:5432/roomy?schema=public
+      - DATABASE_URL=postgresql://roomy_user:roomy_password@db:5432/roomy?schema=public
       - JWT_SECRET=secret_for_jwt
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    network_mode: "host"
+    ports:
+      - "80:80"
     depends_on:
       - api
     restart: unless-stopped
+
+volumes:
+  postgres_data:
