@@ -4,7 +4,7 @@
       <h3 class="text-2xl font-bold text-white tracking-tight">Gestión de Salas</h3>
       <p class="text-sm text-gray-400 mt-1">Administra los espacios físicos disponibles para reservación.</p>
     </div>
-    <button class="btn-primary">
+    <button (click)="openNewSalaModal()" class="btn-primary">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
       </svg>
@@ -12,10 +12,12 @@
     </button>
   </div>
 
+  <!-- Dynamic Room Cards Grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-    
-    <!-- Dummy Room Card -->
-    <div class="glass-card p-6 flex flex-col group relative overflow-hidden">
+    <div 
+      *ngFor="let sala of salas()"
+      class="glass-card p-6 flex flex-col group relative overflow-hidden"
+    >
       <!-- Glow effect on hover -->
       <div class="absolute inset-0 bg-gradient-to-tr from-brand-600/0 via-brand-500/0 to-brand-400/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
       
@@ -25,26 +27,129 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
         </div>
-        <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
-          Activa
+        
+        <span 
+          [class]="sala.esta_activa 
+            ? 'px-2.5 py-1 text-xs font-medium rounded-full bg-green-500/10 text-green-400 border border-green-500/20'
+            : 'px-2.5 py-1 text-xs font-medium rounded-full bg-red-500/10 text-red-400 border border-red-500/20'"
+        >
+          {{ sala.esta_activa ? 'Activa' : 'Inactiva' }}
         </span>
       </div>
       
-      <h4 class="text-xl font-bold text-white mb-1">Sala Directorio</h4>
-      <p class="text-sm text-gray-400 mb-6 flex-1">Sala principal con proyector y mesa larga. Ideal para reuniones ejecutivas.</p>
+      <h4 class="text-xl font-bold text-white mb-1">{{ sala.nombre }}</h4>
+      <p class="text-sm text-gray-400 mb-6 flex-1">{{ sala.descripcion || 'Sin descripción.' }}</p>
       
       <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-700/50">
         <div class="flex items-center gap-1.5 text-gray-300">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
             <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
           </svg>
-          <span class="text-sm font-medium">12 personas</span>
+          <span class="text-sm font-medium">{{ sala.capacidad }} personas</span>
         </div>
-        <button class="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors">
-          Editar
-        </button>
+        
+        <div class="flex gap-2">
+          <button (click)="openEditSalaModal(sala)" class="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors">
+            Editar
+          </button>
+          <button (click)="deleteSala(sala.id)" class="text-red-400 hover:text-red-300 text-sm font-medium transition-colors">
+            Eliminar
+          </button>
+        </div>
       </div>
     </div>
+    
+    <div *ngIf="salas().length === 0" class="col-span-full text-center py-20 text-gray-500">
+      No hay salas creadas aún. ¡Haz clic en "Crear Sala" para comenzar!
+    </div>
+  </div>
+</div>
 
+<!-- Modal: Create/Edit Sala -->
+<div *ngIf="showModal()" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-6">
+  <!-- Backdrop -->
+  <div class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" (click)="closeModal()"></div>
+
+  <!-- Modal Content Card -->
+  <div class="glass-panel w-full max-w-md rounded-2xl p-8 relative z-10 flex flex-col shadow-2xl animate-fade-in">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-xl font-bold text-white tracking-tight">
+        {{ isEditing() ? 'Editar Sala' : 'Nueva Sala' }}
+      </h3>
+      <button (click)="closeModal()" class="text-gray-400 hover:text-white transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Error message inside Modal -->
+    <div *ngIf="errorMessage()" class="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-center gap-3">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-400 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+      </svg>
+      <span class="text-sm text-red-200">{{ errorMessage() }}</span>
+    </div>
+
+    <form [formGroup]="salaForm" (ngSubmit)="onSubmit()" class="space-y-5">
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Nombre de la Sala</label>
+        <input 
+          type="text" 
+          formControlName="nombre" 
+          class="glass-input" 
+          placeholder="Sala Directorio, Cabina de Enfoque..."
+        >
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Capacidad (Personas)</label>
+        <input 
+          type="number" 
+          formControlName="capacidad" 
+          class="glass-input" 
+          placeholder="10"
+        >
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Descripción</label>
+        <textarea 
+          formControlName="descripcion" 
+          rows="3" 
+          class="glass-input resize-none" 
+          placeholder="Ej: Mesa larga, proyector, TV..."
+        ></textarea>
+      </div>
+
+      <div class="flex items-center gap-3 py-2">
+        <input 
+          type="checkbox" 
+          id="esta_activa"
+          formControlName="esta_activa" 
+          class="w-5 h-5 rounded border-gray-700 bg-gray-950/50 text-brand-600 focus:ring-brand-500/50 focus:ring-2 focus:ring-offset-gray-950"
+        >
+        <label for="esta_activa" class="text-sm font-medium text-gray-300 select-none">Habilitada para reservación</label>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex justify-end gap-3 pt-4 border-t border-white/5">
+        <button 
+          type="button" 
+          (click)="closeModal()" 
+          class="px-5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white bg-transparent hover:bg-gray-800/40 border border-white/5 transition-all"
+        >
+          Cancelar
+        </button>
+        
+        <button 
+          type="submit" 
+          [disabled]="salaForm.invalid"
+          class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Guardar
+        </button>
+      </div>
+    </form>
   </div>
 </div>

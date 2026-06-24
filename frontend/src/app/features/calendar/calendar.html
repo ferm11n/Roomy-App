@@ -1,18 +1,258 @@
-<div class="h-full w-full glass-card p-6 flex flex-col">
-  <div class="flex justify-between items-end mb-6">
-    <div>
-      <h3 class="text-xl font-bold text-white tracking-tight">Ocupación en tiempo real</h3>
-      <p class="text-sm text-gray-400 mt-1">Arrastra para crear o mover una reserva de sala.</p>
-    </div>
-    <button class="btn-primary">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
-      </svg>
-      Nueva Reserva
-    </button>
-  </div>
+<div class="h-full w-full flex flex-col lg:flex-row gap-6">
   
-  <div class="flex-1 min-h-[600px] overflow-hidden">
-    <full-calendar [options]="calendarOptions" class="h-full"></full-calendar>
+  <!-- Left Sidebar: Room List -->
+  <aside class="w-full lg:w-80 flex-shrink-0 flex flex-col gap-4">
+    <div class="glass-card p-6 flex flex-col gap-4">
+      <div class="flex justify-between items-center">
+        <h4 class="text-lg font-bold text-white tracking-tight">Salas Disponibles</h4>
+        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
+          {{ salas().length }} Salas
+        </span>
+      </div>
+      
+      <!-- Rooms Grid/List -->
+      <div class="flex flex-col gap-3">
+        <button 
+          *ngFor="let sala of salas()"
+          (click)="selectSala(sala)"
+          [class]="selectedSala()?.id === sala.id 
+            ? 'w-full text-left p-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 border border-brand-500/50 shadow-lg shadow-brand-500/25 transition-all duration-300 transform scale-[1.02]' 
+            : 'w-full text-left p-4 rounded-xl bg-gray-900/40 border border-white/5 hover:bg-gray-800/40 hover:border-white/10 transition-all duration-300'"
+        >
+          <div class="flex justify-between items-start mb-2">
+            <span [class]="selectedSala()?.id === sala.id ? 'font-bold text-white' : 'font-semibold text-gray-200'">
+              {{ sala.nombre }}
+            </span>
+            <span [class]="selectedSala()?.id === sala.id ? 'text-xs bg-white/20 text-white' : 'text-xs bg-gray-800 text-gray-400 border border-gray-700'" class="px-2 py-0.5 rounded-md font-medium">
+              Cap. {{ sala.capacidad }}
+            </span>
+          </div>
+          <p [class]="selectedSala()?.id === sala.id ? 'text-brand-100' : 'text-gray-400'" class="text-xs line-clamp-2">
+            {{ sala.descripcion || 'Sin descripción disponible.' }}
+          </p>
+        </button>
+        
+        <div *ngIf="salas().length === 0" class="text-center py-8">
+          <p class="text-sm text-gray-500">No hay salas disponibles.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Side: Calendar & Control -->
+  <div class="flex-grow flex flex-col gap-6 min-w-0">
+    <div class="glass-card p-6 flex flex-col">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div>
+          <h3 class="text-2xl font-bold text-white tracking-tight">
+            {{ selectedSala() ? selectedSala()?.nombre : 'Ocupación de Salas' }}
+          </h3>
+          <p class="text-sm text-gray-400 mt-1">
+            Visualiza y arrastra para crear o mover una reserva de sala.
+          </p>
+        </div>
+        <button (click)="openNewReserva()" class="btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
+          </svg>
+          Nueva Reservación
+        </button>
+      </div>
+
+      <!-- Calendar Container -->
+      <div class="flex-grow overflow-x-auto">
+        <div class="min-w-[800px] p-1">
+          <full-calendar *ngIf="selectedSala()" [options]="calendarOptions" class="w-full"></full-calendar>
+          
+          <div *ngIf="!selectedSala()" class="flex flex-col items-center justify-center py-20 text-gray-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-gray-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <p class="text-lg font-medium">No se ha seleccionado ninguna sala</p>
+            <p class="text-sm text-gray-500 mt-1">Selecciona una sala del panel izquierdo para ver su calendario.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Create/Edit Reservation -->
+<div *ngIf="showModal()" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-6">
+  <!-- Backdrop -->
+  <div class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" (click)="closeModal()"></div>
+
+  <!-- Modal Content Card -->
+  <div class="glass-panel w-full max-w-lg rounded-2xl p-8 relative z-10 flex flex-col shadow-2xl">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-xl font-bold text-white tracking-tight">
+        {{ isEditing() ? 'Detalles de la Reserva' : 'Nueva Reservación' }}
+      </h3>
+      <button (click)="closeModal()" class="text-gray-400 hover:text-white transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Error Message inside Modal -->
+    <div *ngIf="errorMessage()" class="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-center gap-3">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-400 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+      </svg>
+      <span class="text-sm text-red-200">{{ errorMessage() }}</span>
+    </div>
+
+    <form [formGroup]="reservaForm" (ngSubmit)="onSubmit()" class="space-y-6">
+      
+      <!-- Basic Details -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Título de la Reserva</label>
+          <input 
+            type="text" 
+            formControlName="titulo" 
+            class="glass-input" 
+            placeholder="Reunión de Marketing, Bloqueo de Mantenimiento..."
+          >
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Descripción / Notas</label>
+          <textarea 
+            formControlName="descripcion" 
+            rows="3" 
+            class="glass-input resize-none" 
+            placeholder="Detalles sobre la reunión, equipamiento requerido..."
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Tab Selection for Type -->
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-2 ml-1">Tipo de Bloqueo</label>
+        <div class="grid grid-cols-2 gap-2 bg-gray-950/60 p-1.5 rounded-xl border border-white/5">
+          <button 
+            type="button"
+            (click)="reservaForm.get('tipo')?.setValue('NORMAL')"
+            [class]="reservaForm.get('tipo')?.value === 'NORMAL' 
+              ? 'py-2 rounded-lg text-sm font-bold text-white bg-brand-600 shadow-md transition-all' 
+              : 'py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors'"
+          >
+            Única vez (Estándar)
+          </button>
+          <button 
+            type="button"
+            (click)="reservaForm.get('tipo')?.setValue('RECURRENTE')"
+            [class]="reservaForm.get('tipo')?.value === 'RECURRENTE' 
+              ? 'py-2 rounded-lg text-sm font-bold text-white bg-brand-600 shadow-md transition-all' 
+              : 'py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors'"
+          >
+            Fija / Recurrente 🔒
+          </button>
+        </div>
+      </div>
+
+      <!-- NORMAL FIELDS -->
+      <div *ngIf="reservaForm.get('tipo')?.value === 'NORMAL'" class="space-y-4 animate-fade-in">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Fecha</label>
+          <input 
+            type="date" 
+            formControlName="fecha" 
+            class="glass-input"
+          >
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Hora Inicio</label>
+            <input 
+              type="time" 
+              formControlName="hora_inicio" 
+              class="glass-input"
+            >
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Hora Fin</label>
+            <input 
+              type="time" 
+              formControlName="hora_fin" 
+              class="glass-input"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- RECURRENTE FIELDS -->
+      <div *ngIf="reservaForm.get('tipo')?.value === 'RECURRENTE'" class="space-y-4 animate-fade-in">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Día de la Semana</label>
+          <select 
+            formControlName="dia_semana" 
+            class="glass-input bg-gray-900"
+          >
+            <option [value]="1">Lunes</option>
+            <option [value]="2">Martes</option>
+            <option [value]="3">Miércoles</option>
+            <option [value]="4">Jueves</option>
+            <option [value]="5">Viernes</option>
+            <option [value]="6">Sábado</option>
+            <option [value]="0">Domingo</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Hora Inicio</label>
+            <input 
+              type="time" 
+              formControlName="rec_hora_inicio" 
+              class="glass-input"
+            >
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5 ml-1">Hora Fin</label>
+            <input 
+              type="time" 
+              formControlName="rec_hora_fin" 
+              class="glass-input"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="flex justify-between items-center pt-4 border-t border-white/5">
+        <div>
+          <button 
+            *ngIf="isEditing()"
+            type="button" 
+            (click)="cancelOrDeleteEvent()" 
+            class="px-4 py-3 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 border border-transparent hover:border-red-500/25 transition-all"
+          >
+            {{ selectedEventIsRecurrente() ? 'Eliminar Bloqueo' : 'Cancelar Reserva' }}
+          </button>
+        </div>
+        
+        <div class="flex gap-3">
+          <button 
+            type="button" 
+            (click)="closeModal()" 
+            class="px-5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white bg-transparent hover:bg-gray-800/40 border border-white/5 transition-all"
+          >
+            Cerrar
+          </button>
+          
+          <button 
+            type="submit" 
+            [disabled]="reservaForm.invalid"
+            class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Guardar
+          </button>
+        </div>
+      </div>
+    </form>
   </div>
 </div>

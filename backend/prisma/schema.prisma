@@ -10,35 +10,40 @@ datasource db {
 }
 
 model Usuario {
-  id            String      @id @default(uuid())
-  nombre        String
-  email         String      @unique
-  password_hash String
-  rol           String      // RECEPCIONISTA, ADMINISTRADOR
-  reservas      Reserva[]
-  auditorias    Auditoria[]
+  id                  String               @id @default(uuid())
+  nombre              String
+  email               String               @unique
+  password_hash       String
+  rol                 String               // RECEPCIONISTA, ADMINISTRADOR
+  reservas            Reserva[]
+  auditorias          Auditoria[]
+  reservas_recurrentes ReservaRecurrente[]
 }
 
 model Sala {
-  id          String    @id @default(uuid())
-  nombre      String
-  capacidad   Int
-  descripcion String?
-  esta_activa Boolean   @default(true)
-  reservas    Reserva[]
+  id                  String               @id @default(uuid())
+  nombre              String
+  capacidad           Int
+  descripcion         String?
+  esta_activa         Boolean              @default(true)
+  reservas            Reserva[]
+  reservas_recurrentes ReservaRecurrente[]
 }
 
 model Reserva {
-  id         String      @id @default(uuid())
-  sala_id    String
-  usuario_id String
-  inicio     DateTime
-  fin        DateTime
-  estado     String      // PROGRAMADA, EN_CURSO, TERMINADA, CANCELADA
-  sala       Sala        @relation(fields: [sala_id], references: [id])
-  usuario    Usuario     @relation(fields: [usuario_id], references: [id])
-  auditorias Auditoria[]
+  id          String      @id @default(uuid())
+  sala_id     String
+  usuario_id  String
+  inicio      DateTime
+  fin         DateTime
+  estado      String      // PROGRAMADA, EN_CURSO, TERMINADA, CANCELADA
+  titulo      String      @default("Reserva de Sala")
+  descripcion String?
+  sala        Sala        @relation(fields: [sala_id], references: [id], onDelete: Cascade)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id])
+  auditorias  Auditoria[]
 }
+
 
 model Auditoria {
   id         String   @id @default(uuid())
@@ -48,5 +53,19 @@ model Auditoria {
   timestamp  DateTime @default(now())
   metadatos  Json?
   usuario    Usuario  @relation(fields: [usuario_id], references: [id])
-  reserva    Reserva? @relation(fields: [reserva_id], references: [id])
+  reserva    Reserva? @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
 }
+
+model ReservaRecurrente {
+  id          String   @id @default(uuid())
+  sala_id     String
+  usuario_id  String
+  dia_semana  Int      // 0 = Domingo, 1 = Lunes, etc.
+  hora_inicio String   // "HH:MM"
+  hora_fin    String   // "HH:MM"
+  titulo      String
+  descripcion String?
+  sala        Sala     @relation(fields: [sala_id], references: [id], onDelete: Cascade)
+  usuario     Usuario  @relation(fields: [usuario_id], references: [id])
+}
+

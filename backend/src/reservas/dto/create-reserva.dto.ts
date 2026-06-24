@@ -1,4 +1,4 @@
-import { IsDateString, IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreateReservaDto {
   @IsUUID('4', { message: 'El ID de la sala debe ser un UUID válido' })
@@ -12,4 +12,13 @@ export class CreateReservaDto {
   @IsDateString({}, { message: 'La fecha de fin debe ser una fecha válida ISO8601' })
   @IsNotEmpty({ message: 'La fecha de fin es obligatoria' })
   fin: string;
+
+  @IsString({ message: 'El título debe ser un texto' })
+  @IsOptional()
+  titulo?: string;
+
+  @IsString({ message: 'La descripción debe ser un texto' })
+  @IsOptional()
+  descripcion?: string;
 }
+
